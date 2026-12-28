@@ -779,3 +779,831 @@ These distinctions will help you avoid confusion later.
 - **Agentic AI** coordinates models, tools and actions to accomplish goals.
 
 > **The big picture:** AI helps systems act intelligently; ML helps them learn from data; DL helps them learn complex representations; GenAI enables them to create; LLMs provide powerful language capabilities; and Agentic AI connects model capabilities with tools and actions.
+
+
+
+
+
+
+
+
+# Artificial vs Biological Neuron and Neural Networks
+
+> Beginner-friendly lecture notes on artificial neurons, perceptrons,
+> neural networks, loss functions, forward propagation, backpropagation,
+> parameters, and hyperparameters.
+
+------------------------------------------------------------------------
+
+## Table of Contents
+
+1.  [Artificial Neuron vs Biological
+    Neuron](#1-artificial-neuron-vs-biological-neuron)
+2.  [What Is a Perceptron?](#2-what-is-a-perceptron)
+3.  [Components of an Artificial
+    Neuron](#3-components-of-an-artificial-neuron)
+4.  [Activation Functions](#4-activation-functions)
+5.  [Loss Function](#5-loss-function)
+6.  [Parameters in a Neural Network](#6-parameters-in-a-neural-network)
+7.  [What Is a Neural Network?](#7-what-is-a-neural-network)
+8.  [Forward Propagation](#8-forward-propagation-forward-pass)
+9.  [Backpropagation and Gradient
+    Descent](#9-backpropagation-and-gradient-descent)
+10. [Dense Layer](#10-what-is-a-dense-layer)
+11. [Epochs](#11-what-are-epochs)
+12. [Batch Size](#12-what-is-batch-size)
+13. [Parameters vs Hyperparameters](#13-parameters-vs-hyperparameters)
+14. [How to Choose
+    Hyperparameters](#14-how-do-we-choose-hyperparameters)
+15. [Important Formulas](#15-important-formulas)
+16. [Quick Revision](#16-quick-revision)
+
+------------------------------------------------------------------------
+
+## 1. Artificial Neuron vs Biological Neuron
+
+### Biological neuron
+
+A biological neuron is a nerve cell in the human brain and nervous
+system. It receives information, processes it and communicates with
+other neurons.
+
+-   **Dendrites:** Receive signals from other neurons.
+-   **Cell body (soma):** Processes incoming information.
+-   **Axon:** Carries signals away from the cell body.
+-   **Synapse:** Connection through which a signal is passed to another
+    neuron.
+
+### Artificial neuron
+
+An artificial neuron is a mathematical model inspired by a biological
+neuron. It receives numerical inputs, performs a calculation and
+produces an output.
+
+  Biological neuron               Artificial neuron
+  ------------------------------- ----------------------------------
+  Dendrites                       Inputs
+  Synaptic connections            Weights
+  Cell body (soma)                Weighted-sum calculation
+  Neuron activation/firing        Activation function
+  Signal carried along the axon   Output passed to the next neuron
+
+**In simple words:** A biological neuron processes information in the
+nervous system, while an artificial neuron processes numerical data in a
+computer. This comparison is an analogy; artificial neurons do not work
+exactly like real brain cells.
+
+### Diagram: Biological neuron (simplified)
+
+``` mermaid
+flowchart LR
+    D["Dendrites<br/>Receive signals"] --> S["Cell body (soma)<br/>Processes signals"]
+    S --> A["Axon<br/>Carries signal"]
+    A --> Y["Synapse<br/>Passes signal onward"]
+```
+
+### Diagram: Biological and artificial neuron comparison
+
+``` mermaid
+flowchart TB
+    subgraph BIO["Biological neuron"]
+      D["Dendrites"] --> C["Cell body"] --> AX["Axon"] --> SY["Synapse"]
+    end
+    subgraph ART["Artificial neuron"]
+      I["Inputs"] --> W["Weights and weighted sum"] --> F["Activation function"] --> O["Output"]
+      B["Bias"] --> W
+    end
+```
+
+------------------------------------------------------------------------
+
+## 2. What Is a Perceptron?
+
+A **single artificial neuron is commonly called a perceptron** in
+introductory neural-network lessons.
+
+A perceptron: 1. Receives input values. 2. Multiplies each input by its
+corresponding weight. 3. Adds a bias. 4. Passes the result through an
+activation function. 5. Produces an output.
+
+The perceptron is one of the basic building blocks used to explain
+artificial neural networks.
+
+------------------------------------------------------------------------
+
+## 3. Components of an Artificial Neuron
+
+The main components shown in the lecture diagram are:
+
+-   **A --- Inputs**
+-   **B --- Weights**
+-   **C --- Bias**
+-   **D --- Weighted sum**
+-   **E --- Activation function**
+-   **F --- Output**
+
+### 3.1 Inputs (X)
+
+Inputs are the actual data provided to the neural network.
+
+For example, to estimate a house price, possible input features might
+be: - `x1` = area of the house - `x2` = number of bedrooms - `x3` =
+location score
+
+If a neuron receives three inputs, it has three corresponding weights.
+
+### 3.2 Weights (W)
+
+Weights determine how strongly each input influences the weighted sum.
+
+For example: - `w1 = 0.5` - `w2 = 0.8` - `w3 = 0.2`
+
+A larger weight magnitude generally means that the corresponding input
+has a stronger influence on the weighted sum.
+
+**Important points:** - Weights are commonly initialized with small
+random values. - During training, the model adjusts the weights. - The
+goal is to learn weight values that help reduce prediction error.
+
+If a neuron has `n` inputs, it has `n` corresponding weights.
+
+### 3.3 Bias (b)
+
+Bias is an additional trainable value added to the weighted sum. It
+gives the neuron more flexibility by shifting the value before the
+activation function is applied.
+
+**Important points:** - Each neuron generally has one bias. - Bias is
+initialized, often to zero or another chosen value depending on the
+model. - During training, the bias is updated along with the weights.
+
+### 3.4 Weighted Sum --- First Step
+
+The first step is to multiply each input by its corresponding weight,
+add all those products, and then add the bias.
+
+**Formula:**
+
+\[ z = `\sum`{=tex}\_{i=1}\^{n} w_i x_i + b \]
+
+Expanded:
+
+\[ z = (w_1x_1) + (w_2x_2) + `\cdots `{=tex}+ (w_nx_n) + b \]
+
+Where:
+
+-   `xᵢ` = input
+-   `wᵢ` = weight for that input
+-   `b` = bias
+-   `n` = number of inputs
+-   `z` = weighted sum
+
+#### Worked example
+
+Suppose:
+
+-   `x1 = 2`, `x2 = 3`
+-   `w1 = 0.5`, `w2 = 0.2`
+-   `b = 0.1`
+
+Then:
+
+\[ z = (2 `\times 0.5`{=tex}) + (3 `\times 0.2`{=tex}) + 0.1 \]
+
+\[ z = 1 + 0.6 + 0.1 = 1.7 \]
+
+**Weighted sum: `z = 1.7`.**
+
+### Diagram: One artificial neuron / perceptron
+
+``` mermaid
+flowchart LR
+    X1["Input x1"] --> M1["Multiply by w1"]
+    X2["Input x2"] --> M2["Multiply by w2"]
+    XN["Input xn"] --> MN["Multiply by wn"]
+    M1 --> SUM["Add weighted inputs<br/>and bias"]
+    M2 --> SUM
+    MN --> SUM
+    B["Bias b"] --> SUM
+    SUM --> Z["Weighted sum z"]
+    Z --> ACT["Activation function φ(z)"]
+    ACT --> Y["Output y"]
+```
+
+### 3.5 Activation Function --- Second Step
+
+After calculating the weighted sum, the neuron passes it through an
+**activation function**.
+
+The activation function transforms the weighted sum into the neuron's
+output. Depending on the function, it may produce a binary result, a
+value in a range, or another numerical value.
+
+For example, a step activation function can make a binary decision: - If
+the value is below the threshold, output `0`. - If the value reaches or
+exceeds the threshold, output `1`.
+
+The exact threshold convention should be stated when solving a
+particular question.
+
+### 3.6 Output (Y)
+
+The output is the value produced by the activation function. It may be
+passed to another neuron or serve as the network's final prediction.
+
+------------------------------------------------------------------------
+
+## 4. Activation Functions
+
+An activation function is applied to the weighted sum `z`.
+
+The lecture illustrates four common activation functions:
+
+### 4.1 Step (Binary) Function
+
+A step function produces either `0` or `1`.
+
+For a threshold of `0.5`, one possible convention is:
+
+\[ `\phi`{=tex}(z) =
+```{=tex}
+\begin{cases}
+0, & z < 0.5 \\
+1, & z \geq 0.5
+\end{cases}
+```
+\]
+
+Examples: - `z = 0.3` → output `0` - `z = 0.8` → output `1`
+
+**Use:** Simple binary decisions in introductory perceptron examples.
+
+### 4.2 Sigmoid Function
+
+The sigmoid function maps an input to a value between `0` and `1`.
+
+\[ `\sigma`{=tex}(z) = `\frac{1}{1 + e^{-z}}`{=tex} \]
+
+It is often useful when a probability-like output is needed, especially
+in binary classification output layers.
+
+### 4.3 Tanh Function
+
+The hyperbolic tangent function maps an input to a value between `-1`
+and `1`.
+
+\[ `\tanh`{=tex}(z) = `\frac{e^z-e^{-z}}{e^z+e^{-z}}`{=tex} \]
+
+Its output can be negative, zero or positive.
+
+### 4.4 ReLU (Rectified Linear Unit)
+
+ReLU returns zero for negative inputs and returns the input itself for
+positive inputs.
+
+\[ `\operatorname{ReLU}`{=tex}(z) = `\max`{=tex}(0,z) \]
+
+Examples: - `z = -3` → output `0` - `z = 4` → output `4`
+
+### 4.5 Leaky ReLU
+
+Leaky ReLU is similar to ReLU, but it allows a small negative output
+when the input is negative.
+
+\[ f(z) =
+```{=tex}
+\begin{cases}
+z, & z \geq 0 \\
+\alpha z, & z < 0
+\end{cases}
+```
+\]
+
+Here, `α` is a small positive constant.
+
+### Activation-function shape guide
+
+The following sketches are conceptual, not exact plots to scale.
+
+``` text
+SIGMOID                  TANH
+output                   output
+ 1 |          _____       1 |       ______
+   |       __/             |     __/
+0.5|______/             0 |____/________ input
+   |                    -1|__/
+ 0 +-------------- input
+
+RELU                     LEAKY RELU
+output                   output
+   |        /               |        /
+   |       /                |       /
+ 0 +------/---- input      0+------/----- input
+   |                       |    /
+   |                       |  /
+```
+
+**Important:** An activation function does not always simply decide
+whether a neuron fires. A step function gives a binary output, while
+sigmoid, tanh, ReLU and Leaky ReLU produce numerical outputs according
+to their definitions.
+
+------------------------------------------------------------------------
+
+## 5. Loss Function
+
+A **loss function** measures how different a model's prediction is from
+the correct answer.
+
+It compares: - **Actual value (`y`)** --- the correct value from the
+dataset. - **Predicted value (`ŷ`)** --- the value produced by the
+model.
+
+The training objective is to find parameters that make the loss small.
+
+### Mean Squared Error (MSE)
+
+Mean Squared Error is a common loss function for regression tasks.
+
+\[ MSE =
+`\frac{1}{n}`{=tex}`\sum`{=tex}\_{i=1}\^{n}(y_i-`\hat{y}`{=tex}\_i)\^2
+\]
+
+Where: - `n` = number of observations - `yᵢ` = actual value - `ŷᵢ` =
+predicted value
+
+#### Example
+
+Actual value = `10`\
+Predicted value = `8`
+
+\[ (10-8)\^2 = 4 \]
+
+The squared error for this one observation is `4`.
+
+For multiple observations, calculate each squared error, add them and
+divide by the number of observations.
+
+**Remember:** - Lower loss generally means predictions are closer to
+actual values. - Higher loss generally means predictions are further
+from actual values. - The model's training process aims to reduce the
+loss.
+
+------------------------------------------------------------------------
+
+## 6. Parameters in a Neural Network
+
+**Parameters** are the values a model learns from training data.
+
+The two main types are: 1. Weights 2. Biases
+
+They are initialized before training and updated during training.
+
+### Example: One neuron with three inputs
+
+-   3 inputs
+-   3 weights
+-   1 bias
+
+Total parameters:
+
+\[ 3 + 1 = `\boxed{4}`{=tex} \]
+
+### Example: A network with 3 input neurons, 5 hidden neurons and 1 output neuron
+
+Assume fully connected layers.
+
+**Input layer → Hidden layer** - Weights: `3 × 5 = 15` - Biases: `5` -
+Total: `20`
+
+**Hidden layer → Output layer** - Weights: `5 × 1 = 5` - Biases: `1` -
+Total: `6`
+
+**Total parameters:**
+
+\[ 15 + 5 + 5 + 1 = `\boxed{26}`{=tex} \]
+
+### General formula for a Dense layer
+
+\[ `\text{Parameters}`{=tex} = (`\text{input neurons}`{=tex}
+`\times `{=tex}`\text{output neurons}`{=tex}) +
+`\text{output neurons}`{=tex} \]
+
+The final term represents one bias for each neuron in the output layer.
+
+For a network with several Dense layers, calculate the parameters of
+each layer and add them together.
+
+------------------------------------------------------------------------
+
+## 7. What Is a Neural Network?
+
+A neural network is a collection of artificial neurons connected in
+layers. It learns patterns and relationships from data.
+
+A basic neural network has three kinds of layers:
+
+### 7.1 Input Layer
+
+-   Receives the actual input data.
+-   Passes the data to the next layer.
+-   The number of input features determines the input size.
+
+### 7.2 Hidden Layer
+
+-   Performs calculations on incoming information.
+-   Contains artificial neurons.
+-   Learns patterns and relationships from data.
+-   A network can have one or multiple hidden layers.
+
+### 7.3 Output Layer
+
+-   Produces the final prediction or result.
+-   Its size and activation function depend on the task.
+
+### Diagram: Basic neural network
+
+``` mermaid
+flowchart LR
+    subgraph INPUT["Input layer"]
+      I1((x1))
+      I2((x2))
+      I3((x3))
+    end
+    subgraph HIDDEN["Hidden layer"]
+      H1((h1))
+      H2((h2))
+      H3((h3))
+    end
+    subgraph OUTPUT["Output layer"]
+      O1((y))
+    end
+    I1 --> H1
+    I1 --> H2
+    I1 --> H3
+    I2 --> H1
+    I2 --> H2
+    I2 --> H3
+    I3 --> H1
+    I3 --> H2
+    I3 --> H3
+    H1 --> O1
+    H2 --> O1
+    H3 --> O1
+```
+
+This is a simplified fully connected network. Each connection has a
+weight, and each neuron in the hidden and output layers generally has a
+bias.
+
+### Why use more hidden layers?
+
+More hidden layers and neurons can help a network learn more complex
+patterns.
+
+However: - More layers and neurons usually mean more parameters. - More
+parameters can require more computation and training time. - A larger
+network is not automatically better. - A network that is too complex for
+the available data may overfit.
+
+The architecture should match the problem and the available data.
+
+------------------------------------------------------------------------
+
+## 8. Forward Propagation (Forward Pass)
+
+**Forward propagation** means passing data from the input layer towards
+the output layer.
+
+Direction:
+
+**Input layer → Hidden layer(s) → Output layer**
+
+Steps: 1. Provide input data to the network. 2. Multiply inputs by their
+corresponding weights. 3. Add the bias. 4. Calculate the weighted sum.
+5. Apply the activation function. 6. Pass the result to the next layer.
+7. Generate the final prediction.
+
+This process is called the **forward pass**.
+
+------------------------------------------------------------------------
+
+## 9. Backpropagation and Gradient Descent
+
+After the forward pass, the model compares its prediction with the
+actual answer and calculates the loss.
+
+### Backpropagation
+
+Backpropagation calculates gradients that show how the loss changes with
+respect to the model's weights and biases.
+
+It works backwards through the network, from the output layer towards
+earlier layers.
+
+### Gradient Descent
+
+Gradient Descent is an optimization algorithm that uses gradients to
+update weights and biases in a direction intended to reduce the loss.
+
+A simplified update rule is:
+
+\[ w\_{`\text{new}`{=tex}} = w\_{`\text{old}`{=tex}} -
+`\eta `{=tex}`\frac{\partial L}{\partial w}`{=tex} \]
+
+Where: - `w` = weight - `L` = loss - `η` (eta) = learning rate - `∂L/∂w`
+= gradient of loss with respect to the weight
+
+Biases are updated in a similar way.
+
+### Difference to remember
+
+-   **Forward propagation:** Produces predictions.
+-   **Loss function:** Measures prediction error.
+-   **Backpropagation:** Calculates gradients.
+-   **Gradient Descent:** Uses gradients to update parameters.
+
+### Diagram: Training loop
+
+``` mermaid
+flowchart TD
+    A["Training batch"] --> B["Forward propagation"]
+    B --> C["Predicted output"]
+    C --> D["Calculate loss"]
+    D --> E["Backpropagation<br/>Calculate gradients"]
+    E --> F["Optimizer / Gradient Descent<br/>Update weights and biases"]
+    F --> G{"More batches or epochs?"}
+    G -- "Yes" --> A
+    G -- "No" --> H["Evaluate trained model"]
+```
+
+------------------------------------------------------------------------
+
+## 10. What Is a Dense Layer?
+
+A **Dense layer** is a fully connected neural-network layer.
+
+Every neuron in a Dense layer is connected to every neuron in the
+previous layer.
+
+Example: - Previous layer has 3 neurons. - New Dense layer has 5
+neurons. - Each of the 3 previous neurons connects to all 5 new neurons.
+
+Number of connections:
+
+\[ 3 `\times 5`{=tex} = 15 \]
+
+The Dense layer also has one bias per neuron, assuming bias is enabled.
+
+------------------------------------------------------------------------
+
+## 11. What Are Epochs?
+
+An **epoch** means one complete pass of the entire training dataset
+through the model.
+
+Example:
+
+Suppose the training dataset contains `1,000` records.
+
+-   1 epoch = the model processes all 1,000 records once.
+-   10 epochs = the model processes the complete dataset 10 times.
+
+Important points: - Too few epochs may cause underfitting. - Too many
+epochs may cause overfitting. - The appropriate number depends on the
+dataset and model.
+
+------------------------------------------------------------------------
+
+## 12. What Is Batch Size?
+
+**Batch size** is the number of training samples processed together
+before the model performs an update to its parameters.
+
+Example:
+
+-   Total training samples = `1,000`
+-   Batch size = `100`
+
+Number of batches per epoch:
+
+\[ `\frac{1000}{100}`{=tex} = 10 \]
+
+The model processes 100 samples in a batch, calculates gradients and
+updates parameters. It repeats this for all 10 batches.
+
+Therefore, one epoch contains 10 batches in this example.
+
+**Remember:** - Batch size = number of samples in one batch. - Epoch =
+one complete pass through the training dataset.
+
+If the dataset size is not exactly divisible by the batch size, the
+final batch may contain fewer samples unless the training setup drops
+it.
+
+------------------------------------------------------------------------
+
+## 13. Parameters vs Hyperparameters
+
+This is an important distinction in neural networks.
+
+### Parameters
+
+Parameters are values learned and updated automatically by the model
+during training.
+
+Examples: - Weights - Biases
+
+### Hyperparameters
+
+Hyperparameters are settings chosen by the person designing or training
+the model. They control the model architecture or the training process.
+
+Examples: 1. Batch size 2. Number of epochs 3. Number of hidden layers
+4. Number of neurons in each layer 5. Activation function 6. Learning
+rate
+
+### Comparison table
+
+  -----------------------------------------------------------------------
+  Parameters                          Hyperparameters
+  ----------------------------------- -----------------------------------
+  Learned by the model                Selected or configured by us
+
+  Updated during training             Set before or adjusted between
+                                      training runs
+
+  Weights                             Batch size
+
+  Biases                              Number of epochs
+
+                                      Number of hidden layers
+
+                                      Number of neurons per layer
+
+                                      Learning rate
+
+                                      Activation function
+  -----------------------------------------------------------------------
+
+**Easy way to remember:**
+
+-   **Parameters = What the model learns.**
+-   **Hyperparameters = How we configure the model to learn.**
+
+------------------------------------------------------------------------
+
+## 14. How Do We Choose Hyperparameters?
+
+We experiment with different hyperparameter settings and compare the
+results.
+
+For example: - Try different batch sizes. - Try different numbers of
+epochs. - Try different numbers of hidden layers. - Try different
+numbers of neurons. - Try different activation functions. - Try
+different learning rates.
+
+The aim is to find a configuration that gives good performance without
+unnecessary training time.
+
+Use validation data to compare configurations. Do not rely only on
+training accuracy, because a model can perform well on training data but
+poorly on unseen data.
+
+------------------------------------------------------------------------
+
+## 15. Important Formulas
+
+### 1. Weighted sum
+
+\[ z = `\sum`{=tex}\_{i=1}\^{n} w_i x_i + b \]
+
+### 2. Mean Squared Error
+
+\[ MSE =
+`\frac{1}{n}`{=tex}`\sum`{=tex}\_{i=1}\^{n}(y_i-`\hat{y}`{=tex}\_i)\^2
+\]
+
+### 3. ReLU
+
+\[ f(z) = `\max`{=tex}(0,z) \]
+
+### 4. Sigmoid
+
+\[ `\sigma`{=tex}(z) = `\frac{1}{1+e^{-z}}`{=tex} \]
+
+### 5. Dense layer parameter count
+
+\[ `\text{Parameters}`{=tex} = (`\text{input neurons}`{=tex}
+`\times `{=tex}`\text{output neurons}`{=tex}) +
+`\text{output neurons}`{=tex} \]
+
+### 6. Number of batches per epoch
+
+When the final smaller batch is retained:
+
+\[ `\text{Batches per epoch}`{=tex} =
+`\left`{=tex}`\lceil `{=tex}`\frac{\text{training samples}}{\text{batch size}}`{=tex}
+`\right`{=tex}`\rceil`{=tex} \]
+
+------------------------------------------------------------------------
+
+## 16. Quick Revision
+
+  -----------------------------------------------------------------------
+  Term                                Meaning in simple words
+  ----------------------------------- -----------------------------------
+  Biological neuron                   A nerve cell that receives and
+                                      sends signals
+
+  Artificial neuron                   A mathematical unit that processes
+                                      numerical inputs
+
+  Perceptron                          A basic single artificial neuron
+
+  Input                               Actual data provided to the model
+
+  Weight                              A value that controls an input's
+                                      influence
+
+  Bias                                An additional trainable value added
+                                      to the weighted sum
+
+  Weighted sum                        Sum of input-weight products plus
+                                      bias
+
+  Activation function                 Transforms the weighted sum into an
+                                      output
+
+  Output                              Result produced by a neuron or
+                                      network
+
+  Loss function                       Measures prediction error
+
+  MSE                                 Average of squared prediction
+                                      errors
+
+  Parameter                           A weight or bias learned by the
+                                      model
+
+  Neural network                      Connected artificial neurons
+                                      arranged in layers
+
+  Input layer                         Receives input features
+
+  Hidden layer                        Learns patterns from the data
+
+  Output layer                        Produces the prediction
+
+  Forward pass                        Moves data from input towards
+                                      output
+
+  Backpropagation                     Calculates gradients of the loss
+
+  Gradient Descent                    Uses gradients to update parameters
+
+  Dense layer                         A fully connected layer
+
+  Epoch                               One complete pass through the
+                                      training dataset
+
+  Batch size                          Number of samples processed
+                                      together
+
+  Hyperparameter                      A setting chosen to configure the
+                                      model or training
+  -----------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+## Complete Learning Flow
+
+``` mermaid
+flowchart TD
+    A["Input data"] --> B["Artificial neuron / perceptron"]
+    B --> C["Weighted sum: z = Σ(wᵢxᵢ) + b"]
+    C --> D["Activation function"]
+    D --> E["Prediction"]
+    E --> F["Calculate loss"]
+    F --> G["Backpropagation"]
+    G --> H["Gradient Descent updates weights and biases"]
+    H --> I["Repeat across batches and epochs"]
+    I --> J["Trained model"]
+```
+
+## Final Takeaway
+
+A neural network learns by repeatedly performing two main operations:
+
+1.  **Forward pass:** Data moves through the network and the model
+    produces a prediction.
+2.  **Backward pass:** The model calculates gradients and updates
+    weights and biases to reduce the loss.
+
+This process repeats across batches and epochs so that the model can
+learn useful patterns from the training data.
+
+------------------------------------------------------------------------
+
+*These notes are based on the lecture material and diagrams, rewritten
+in beginner-friendly language for learning and revision.*
