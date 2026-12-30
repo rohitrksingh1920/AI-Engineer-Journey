@@ -1,3 +1,4 @@
+Day 1 -- AI Engineering Journey
 # Complete Notes: AI, Machine Learning, Deep Learning, Generative AI, LLMs, Transformers & Agentic AI
 
 These notes organize and improve lecture material in simple language, with practical examples and technical corrections. The goal is to understand how all these technologies are connected rather than treating them as completely separate concepts.
@@ -785,7 +786,7 @@ These distinctions will help you avoid confusion later.
 
 
 
-
+Day 2 -- AI Engineering Journey
 
 # Artificial vs Biological Neuron and Neural Networks
 
