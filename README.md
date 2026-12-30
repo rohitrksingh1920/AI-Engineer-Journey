@@ -1607,3 +1607,1246 @@ learn useful patterns from the training data.
 
 *These notes are based on the lecture material and diagrams, rewritten
 in beginner-friendly language for learning and revision.*
+
+
+
+
+
+# Day 3 -- AI Engineering Journey
+
+## Tokenization, Embeddings, NLP, RNNs, CNNs, Transformers and RAG
+
+> **Day 3 learning notes · AI Engineering · Interview preparation**
+>
+> Computers and language models do not directly process human language
+> as humans do. Text is represented numerically, processed by a model,
+> and converted back into readable language.
+
+## Contents
+
+1.  LLM text-processing pipeline
+2.  Tokenization and tokenizer types
+3.  BPE, WordPiece, Unigram and SentencePiece
+4.  Special tokens and token IDs
+5.  Embeddings and vectors
+6.  Word2Vec and GloVe
+7.  Sentence embeddings and similarity
+8.  NLP and NLTK
+9.  RAG and query rewriting
+10. RNN, LSTM and GRU
+11. CNN and its layers
+12. Transformers
+13. Hallucinations
+14. Revision glossary
+15. Interview questions and answers
+
+------------------------------------------------------------------------
+
+## 1. How an LLM processes text
+
+A computer needs numerical input. A language model therefore uses a
+tokenizer to turn text into token IDs, then an embedding layer maps
+those IDs to vectors. The model processes the representations and
+generates output token IDs, which are converted back into text.
+
+``` mermaid
+flowchart TD
+ A["User text"] --> B["Tokenizer"]
+ B --> C["Tokens"]
+ C --> D["Token IDs"]
+ D --> E["Embedding layer"]
+ E --> F["Transformer"]
+ F --> G["Output token IDs"]
+ G --> H["Detokenizer"]
+ H --> I["Readable response"]
+```
+
+This is a simplified view. Real models may also use positional
+information, attention masks, many Transformer blocks, decoding
+strategies and model-specific control tokens.
+
+## 2. Tokenization
+
+### What is a tokenizer?
+
+A **tokenizer** breaks text into smaller units called **tokens** and
+maps those tokens to numerical IDs.
+
+Illustrative example:
+
+``` text
+Input: I love Artificial Intelligence.
+
+Possible tokens:
+["I", " love", " Artificial", " Intelligence", "."]
+
+Possible token IDs:
+[40, 3021, 11542, 9876, 13]
+```
+
+These IDs are examples only. Actual token boundaries and IDs depend on
+the tokenizer.
+
+### Why not use one word = one token?
+
+A word-level tokenizer sounds simple, but it can cause problems:
+
+1.  **Huge vocabulary:** There are many words, names, technical terms
+    and new expressions.
+2.  **Unknown words:** A fixed vocabulary may not contain a word
+    encountered later.
+3.  **Word variations:** `play`, `playing`, `played` and `player` share
+    parts.
+4.  **Rare words:** Names and specialist terminology may occur
+    infrequently.
+5.  **Multilingual text:** Supporting many languages with whole-word
+    entries can make the vocabulary very large.
+
+Subword tokenization lets common words be represented as one token and
+less common words as smaller reusable pieces. Byte-level methods can
+represent arbitrary text without needing every word in the vocabulary.
+
+### Types of tokenizers
+
+  Type                   How it works
+  ---------------------- ------------------------------------------
+  Word tokenizer         Splits text into words.
+  Character tokenizer    Splits text into characters.
+  Sentence tokenizer     Splits paragraphs into sentences.
+  Subword tokenizer      Splits words into reusable word pieces.
+  Byte-level tokenizer   Uses byte-level units to represent text.
+
+### Common algorithms and tokenizer systems
+
+-   **BPE (Byte Pair Encoding):** Repeatedly merges frequently occurring
+    adjacent symbols or token pieces.
+-   **WordPiece:** A subword approach used by models such as BERT.
+-   **Unigram Language Model:** Uses a probabilistic vocabulary model to
+    select useful subword units.
+-   **SentencePiece:** A tokenizer framework that supports algorithms
+    such as BPE and Unigram. It can work directly with raw text without
+    requiring conventional word pre-tokenization.
+
+Different LLMs may use different tokenizer algorithms, vocabularies and
+IDs.
+
+### Important correction: token ID and rarity
+
+A higher token ID does **not** generally mean a word is rarer, more
+important or more meaningful. A token ID is an index in a vocabulary.
+Its numeric value has no universal semantic or frequency meaning.
+
+## 3. Byte Pair Encoding (BPE)
+
+BPE is a subword tokenization algorithm. In a simplified explanation, it
+starts with smaller units and repeatedly merges frequently occurring
+adjacent pairs to create larger token pieces.
+
+Example corpus:
+
+``` text
+low
+lower
+lowest
+new
+newer
+```
+
+A simplified character-level starting point:
+
+``` text
+l o w
+l o w e r
+l o w e s t
+n e w
+n e w e r
+```
+
+Frequent adjacent pairs can be merged:
+
+``` text
+l + o  → lo
+lo + w → low
+```
+
+Actual BPE training counts adjacent pairs across the corpus and
+repeatedly merges the most frequent pair according to its rules. This is
+a conceptual illustration, not a complete BPE run.
+
+### Why is BPE useful?
+
+-   Common words and word parts can become single tokens.
+-   Rare words can be represented using smaller known pieces.
+-   It avoids needing a separate vocabulary entry for every possible
+    word.
+-   It handles new word combinations more flexibly than a fixed
+    word-level vocabulary.
+
+### BPE interview answer
+
+**BPE is a subword tokenization algorithm that builds a vocabulary by
+repeatedly merging frequently occurring adjacent symbol pairs. It
+represents common words and word parts efficiently, while rare words can
+be split into smaller known pieces.**
+
+## 4. Special tokens and token IDs
+
+Special tokens represent boundaries, structure or control information.
+
+  -----------------------------------------------------------------------
+  Token                               Common purpose
+  ----------------------------------- -----------------------------------
+  BOS                                 Beginning of sequence
+
+  EOS                                 End of sequence
+
+  PAD                                 Padding shorter sequences
+
+  UNK                                 Unknown token in tokenizers that
+                                      use one
+
+  SEP                                 Separates sequences or segments
+
+  MASK                                Represents a masked position in
+                                      masked-language training
+
+  Role/message markers                Identify system, user or assistant
+                                      messages in chat formats
+
+  Tool/control markers                Represent tool calls or structured
+                                      control flow
+  -----------------------------------------------------------------------
+
+Not every model uses every token above. Special-token spellings and IDs
+are model- and tokenizer-specific. There is no single universal set of
+special-token IDs shared identically by all LLMs.
+
+## 5. Embeddings and vectors
+
+### What is a vector?
+
+A **vector** is an ordered array of numbers.
+
+``` python
+vector = [0.2, 0.5, 0.8, 0.1]
+```
+
+### What is an embedding?
+
+An **embedding** is a learned numerical representation of an item such
+as a token, word, sentence or image. It is commonly represented as a
+vector.
+
+Illustrative vectors:
+
+``` python
+king  = [0.25, 0.81, 0.34, 0.92]
+queen = [0.27, 0.79, 0.36, 0.89]
+apple = [0.91, 0.12, 0.65, 0.23]
+```
+
+These values are invented for explanation, not real embeddings.
+
+Think of embeddings as a map:
+
+-   Similar items may live near each other in embedding space.
+-   Less related items may be farther apart.
+-   Patterns in vector relationships can capture semantic relationships.
+
+Similarity is often measured using cosine similarity, although the
+usefulness of a distance depends on the embedding model and task.
+
+### Token ID vs embedding
+
+  -----------------------------------------------------------------------
+  Token ID                            Embedding
+  ----------------------------------- -----------------------------------
+  Integer vocabulary identifier       Vector of learned numerical values
+
+  Identifies a token                  Represents learned features
+
+  Magnitude has no semantic meaning   Geometry can encode learned
+                                      relationships
+
+  Example: `1234`                     Example: `[0.2, 0.7, 0.1, ...]`
+  -----------------------------------------------------------------------
+
+The embedding layer maps token IDs to learned vectors. Transformer
+layers then contextualize these representations.
+
+## 6. Word2Vec and GloVe
+
+Word2Vec and GloVe are two influential traditional word-embedding
+approaches.
+
+### Word2Vec
+
+Word2Vec learns word vectors from the contexts in which words appear.
+
+-   **CBOW (Continuous Bag of Words):** Predicts a target word from
+    surrounding context words.
+-   **Skip-gram:** Predicts surrounding context words from a target
+    word.
+
+``` mermaid
+flowchart TD
+ A["Context words"] --> B["CBOW"]
+ B --> C["Predict target word"]
+ D["Target word"] --> E["Skip-gram"]
+ E --> F["Predict surrounding context words"]
+```
+
+Words appearing in similar contexts can learn similar vectors.
+
+### GloVe
+
+GloVe means **Global Vectors for Word Representation**. It learns word
+vectors using global word co-occurrence statistics from a text corpus.
+
+### Word2Vec vs GloVe
+
+  -----------------------------------------------------------------------
+  Word2Vec                            GloVe
+  ----------------------------------- -----------------------------------
+  Predictive approach                 Co-occurrence-based objective
+
+  Learns from context-prediction      Uses global co-occurrence
+  tasks                               statistics
+
+  CBOW and Skip-gram                  Learns from a co-occurrence matrix
+
+  Produces static word embeddings     Produces static word embeddings
+  -----------------------------------------------------------------------
+
+Traditional Word2Vec and GloVe generally give a word one vector
+regardless of its use in a particular sentence. Contextual language
+models can represent the same word differently depending on context.
+
+## 7. Sentence embeddings and similarity
+
+A sentence-embedding model converts a sentence or passage into a vector.
+
+Example:
+
+``` text
+1. "I love machine learning."
+2. "I enjoy studying AI."
+3. "I like eating pizza."
+```
+
+A sentence-embedding model generates a vector for each sentence. The
+first two may have higher semantic similarity than the first and third.
+
+Cosine similarity compares the angle between two vectors:
+
+\[ `\operatorname{cosine\ similarity}`{=tex}(A,B) =
+`\frac{A \cdot B}{\|A\|\|B\|}`{=tex} \]
+
+A value closer to 1 generally indicates greater directional similarity.
+Sentence embeddings are used in semantic search, clustering,
+recommendations and RAG retrieval.
+
+## 8. NLP and NLTK
+
+### NLP
+
+**NLP (Natural Language Processing)** is a field of AI focused on
+processing, analyzing, understanding and generating human language.
+
+Examples: chatbots, translation, sentiment analysis, summarization,
+named entity recognition, text classification and question answering.
+
+### NLTK
+
+**NLTK** means Natural Language Toolkit. It is a Python library for
+traditional NLP tasks, including:
+
+-   Tokenization
+-   Stopword handling
+-   Stemming
+-   Lemmatization
+-   Part-of-speech tagging
+-   Corpus and text processing
+
+Example:
+
+``` python
+import nltk
+from nltk.tokenize import word_tokenize
+
+text = "I am learning Artificial Intelligence."
+tokens = word_tokenize(text)
+
+print(tokens)
+```
+
+Possible output:
+
+``` text
+['I', 'am', 'learning', 'Artificial', 'Intelligence', '.']
+```
+
+Depending on the NLTK version and setup, the required tokenizer data
+resource may need to be downloaded first. NLTK is useful for traditional
+NLP; modern LLMs generally use dedicated tokenizers designed for their
+model vocabularies.
+
+## 9. RAG and query rewriting
+
+### What is RAG?
+
+**RAG** stands for Retrieval-Augmented Generation. It combines
+information retrieval with text generation. Relevant external
+information is retrieved and provided to an LLM as context.
+
+``` mermaid
+flowchart TD
+ subgraph Indexing["Document indexing"]
+  A["Documents"] --> B["Split into chunks"]
+  B --> C["Embedding model"]
+  C --> D["Vector database"]
+ end
+ subgraph Answering["Question answering"]
+  E["User question"] --> F["Query embedding"]
+  F --> G["Similarity search"]
+  D --> G
+  G --> H["Relevant chunks"]
+  E --> I["Question + context"]
+  H --> I
+  I --> J["LLM"]
+  J --> K["Answer"]
+ end
+```
+
+Typical workflow:
+
+1.  Documents are split into chunks.
+2.  Each chunk is converted into an embedding.
+3.  Embeddings and their text are stored in a vector database or
+    retrieval index.
+4.  The user's query is embedded using a compatible embedding model.
+5.  Relevant chunks are retrieved using similarity search or a hybrid
+    retrieval method.
+6.  Retrieved information is passed to the LLM with the question.
+7.  The LLM generates an answer using the supplied context.
+
+RAG commonly uses text-embedding models for document chunks and queries.
+A chunk can be a sentence, several sentences or another suitable
+passage; it does not have to be exactly one sentence.
+
+### Query rewriting
+
+Query rewriting reformulates a user's question to make it clearer or
+more suitable for retrieval.
+
+``` text
+Original:
+"What about its advantages?"
+
+Rewritten:
+"What are the advantages of Retrieval-Augmented Generation?"
+```
+
+The rewrite makes the subject explicit, assuming the previous
+conversation established that the topic was RAG.
+
+Why use query rewriting?
+
+-   Resolve unclear references such as "it" or "that".
+-   Add relevant context from previous conversation.
+-   Clarify search intent.
+-   Reformulate a query to improve retrieval.
+-   Generate alternative query formulations when useful.
+
+Query rewriting can improve retrieval, but it does not guarantee correct
+retrieval or a correct answer.
+
+## 10. RNN, LSTM and GRU
+
+### RNN (Recurrent Neural Network)
+
+RNNs are neural networks designed for sequential data, where order
+matters. Examples include text, speech and time series.
+
+An RNN processes input step by step and carries a hidden state from one
+step to the next.
+
+``` mermaid
+flowchart LR
+ X1["Input: I"] --> H1["Hidden state 1"]
+ H1 --> H2["Hidden state 2"]
+ X2["Input: love"] --> H2
+ H2 --> H3["Hidden state 3"]
+ X3["Input: AI"] --> H3
+```
+
+At each step, the RNN combines the current input with the previous
+hidden state to calculate a new hidden state.
+
+**Limitation:** Basic RNNs can struggle to learn long-range dependencies
+because gradients may vanish or explode during training. Information
+from early in a long sequence can become difficult to preserve.
+
+### LSTM (Long Short-Term Memory)
+
+LSTM is a recurrent architecture designed to learn long-term
+dependencies more effectively than a basic RNN. It maintains a cell
+state and uses three main gates:
+
+1.  **Forget gate:** Controls what information from the previous cell
+    state should be discarded.
+2.  **Input gate:** Controls what new information should be stored.
+3.  **Output gate:** Controls what information is used to produce the
+    hidden state.
+
+``` mermaid
+flowchart TD
+ A["Previous cell state"] --> B["Forget gate"]
+ C["Current input + previous hidden state"] --> B
+ C --> D["Input gate"]
+ C --> E["Candidate information"]
+ B --> F["Updated cell state"]
+ D --> F
+ E --> F
+ F --> G["Output gate"]
+ C --> G
+ G --> H["New hidden state"]
+```
+
+Think of LSTM as a memory system that learns what to retain, update and
+expose while processing a sequence.
+
+### GRU (Gated Recurrent Unit)
+
+GRU is another gated recurrent architecture. It has two main gates:
+
+1.  **Update gate:** Controls how much past information is retained and
+    how much new information is incorporated.
+2.  **Reset gate:** Controls how much previous information is used when
+    forming new candidate information.
+
+``` mermaid
+flowchart TD
+ A["Previous hidden state"] --> B["Reset gate"]
+ C["Current input"] --> B
+ A --> D["Update gate"]
+ C --> D
+ B --> E["Candidate hidden state"]
+ C --> E
+ D --> F["Combine old and candidate state"]
+ A --> F
+ E --> F
+ F --> G["New hidden state"]
+```
+
+### RNN vs LSTM vs GRU
+
+  -----------------------------------------------------------------------
+  Feature           Basic RNN         LSTM              GRU
+  ----------------- ----------------- ----------------- -----------------
+  Memory            Hidden state      Hidden and cell   Hidden state
+                                      state             
+
+  Gates             No gating         Forget, input,    Reset, update
+                    mechanism         output            
+
+  Long dependencies Can struggle      Designed to       Designed to
+                                      handle them       handle them
+                                      better            better
+
+  Architecture      Simplest          More complex      Generally simpler
+                                                        than LSTM
+
+  Computation       Depends on        Often more gate   Often fewer gate
+                    implementation    computations      computations
+  -----------------------------------------------------------------------
+
+Neither LSTM nor GRU is always better. Performance depends on the
+dataset, task, model size and training setup.
+
+## 11. CNN and its layers
+
+### CNN (Convolutional Neural Network)
+
+CNNs are commonly used for image data and computer vision tasks, such as
+image classification, object detection, face recognition and medical
+image analysis.
+
+``` mermaid
+flowchart TD
+ A["Input image"] --> B["Conv2D"]
+ B --> C["ReLU activation"]
+ C --> D["Pooling"]
+ D --> E["More convolution / activation / pooling"]
+ E --> F["Flatten"]
+ F --> G["Dense layer"]
+ G --> H["Prediction"]
+```
+
+### Conv2D
+
+A Conv2D layer applies learnable filters (kernels) across a
+two-dimensional input such as an image. A filter moves across the image
+and responds to local patterns. Early layers may learn edges; deeper
+layers may learn more complex features.
+
+### ReLU
+
+ReLU means Rectified Linear Unit. It is an activation function:
+
+\[ `\operatorname{ReLU}`{=tex}(x)=`\max`{=tex}(0,x) \]
+
+Example:
+
+``` text
+Input:  [-2, -1, 0, 3, 5]
+Output: [ 0,  0, 0, 3, 5]
+```
+
+It changes negative values to zero and leaves positive values unchanged.
+It introduces non-linearity into the network.
+
+### Pooling
+
+Pooling reduces the spatial dimensions of a feature map. It can reduce
+computation and make representations less sensitive to small changes in
+feature location.
+
+**Max Pooling** selects the maximum value in a local region:
+
+``` text
+1  3
+2  5    →    5
+```
+
+**Average Pooling** calculates the average:
+
+``` text
+1  3
+2  5    →    2.75
+```
+
+**Min Pooling** selects the minimum:
+
+``` text
+1  3
+2  5    →    1
+```
+
+Max pooling and average pooling are common. Min pooling exists but is
+less commonly used in conventional CNN architectures.
+
+### Padding
+
+Padding adds values, usually zeros, around an input's border before
+convolution.
+
+Why use it?
+
+-   Control output spatial dimensions.
+-   Preserve information near image boundaries.
+-   Prevent feature maps from shrinking too quickly.
+
+Common options:
+
+-   **Valid:** No padding is added.
+-   **Same:** Padding is chosen to preserve spatial dimensions for the
+    relevant stride and operation.
+
+### Flatten layer
+
+Flatten converts a multidimensional feature map into a one-dimensional
+vector for Dense layers.
+
+``` text
+Feature map:     Flatten:
+1  2             [1, 2, 3, 4]
+3  4
+```
+
+### Feature vector
+
+A feature vector is an array of numerical values representing
+characteristics of an input. In a CNN, convolution layers learn image
+features such as edges, textures and shapes. The resulting features can
+be passed to dense layers for prediction.
+
+## 12. Transformers
+
+Transformers are a neural-network architecture introduced in the 2017
+paper **"Attention Is All You Need."** They are the foundation of many
+modern language models, including GPT-style models, BERT and T5, though
+these models use different Transformer configurations.
+
+### Why Transformers?
+
+RNNs process sequence elements step by step. This recurrent dependency
+can make parallel training difficult and long-range relationships
+challenging to learn.
+
+Transformers use **attention**, especially self-attention, to model
+relationships between tokens. During training, positions can be
+processed in parallel, subject to the architecture and hardware.
+
+### Self-attention
+
+Self-attention lets a token representation incorporate information from
+other tokens in the same sequence. It uses:
+
+-   **Query (Q):** Represents what a token is looking for.
+-   **Key (K):** Represents what a token offers for matching.
+-   **Value (V):** Represents information that can be combined.
+
+Simple analogy:
+
+-   Query: "What information am I looking for?"
+-   Key: "What information does each token offer?"
+-   Value: "What information can each token contribute?"
+
+The model compares queries and keys to calculate attention weights, then
+combines values using those weights.
+
+Scaled dot-product attention:
+
+\[ `\operatorname{Attention}`{=tex}(Q,K,V) =
+`\operatorname{softmax}`{=tex}`\left`{=tex}(`\frac{QK^T}{\sqrt{d_k}}`{=tex}`\right`{=tex})V
+\]
+
+Example:
+
+``` text
+"The animal didn't cross the road because it was tired."
+```
+
+A model can learn that "it" is associated with "the animal" in this
+context. Self-attention helps connect tokens that may be separated in a
+sequence.
+
+### Transformer building blocks
+
+A typical Transformer can contain:
+
+-   Token embeddings
+-   Positional information or positional encodings
+-   Multi-head self-attention
+-   Feed-forward neural networks
+-   Residual connections
+-   Layer normalization
+
+Encoder-decoder Transformers contain encoder and decoder stacks.
+GPT-style models are generally decoder-only, while BERT is encoder-only.
+
+``` mermaid
+flowchart TD
+ A["Input tokens"] --> B["Token embeddings"]
+ B --> C["Add positional information"]
+ C --> D["Multi-head self-attention"]
+ D --> E["Add & normalize"]
+ E --> F["Feed-forward network"]
+ F --> G["Add & normalize"]
+ G --> H["Stack Transformer blocks"]
+ H --> I["Output representations"]
+ I --> J["Prediction / next-token scores"]
+```
+
+### Multi-head attention
+
+Instead of one attention operation, multi-head attention uses several
+attention heads. Different heads can learn to focus on different
+relationships or representation patterns.
+
+### Transformer limitations
+
+Transformers do not have unlimited context. They have context-window
+limits, and standard full self-attention can become computationally
+expensive as sequence length grows. Modern systems use optimizations and
+attention variants to address these limitations.
+
+## 13. RNNs vs Transformers
+
+  -----------------------------------------------------------------------
+  Feature                 RNN / LSTM / GRU        Transformer
+  ----------------------- ----------------------- -----------------------
+  Processing              Recurrent, step by step Attention-based;
+                                                  positions can be
+                                                  processed in parallel
+                                                  during training
+
+  Main mechanism          Hidden state passed     Self-attention and
+                          through sequence        feed-forward blocks
+
+  Long-range              Can be difficult to     Can attend directly
+  relationships           preserve                across positions within
+                                                  context
+
+  Parallel training       Limited by recurrence   More parallelizable
+
+  Common uses             Time series, sequential Modern NLP, LLMs and
+                          tasks, speech and older multimodal models
+                          NLP systems             
+  -----------------------------------------------------------------------
+
+Example sentence:
+
+``` text
+"Rohit is learning AI because he loves technology."
+```
+
+-   **RNN:** Processes words sequentially and passes information through
+    its hidden state.
+-   **LSTM:** Uses gates and a cell state to control what information is
+    retained.
+-   **GRU:** Uses reset and update gates with a simpler gated structure.
+-   **Transformer:** Uses self-attention to learn relationships among
+    tokens across the sequence.
+
+Transformers are not universally better for every problem. RNN-family
+models can still be useful for some streaming, compact or time-series
+applications. Transformers have become especially influential in modern
+LLMs because they model context and support parallel training.
+
+## 14. LLM hallucinations
+
+### What is hallucination?
+
+An LLM hallucination occurs when a model generates information that is
+incorrect, fabricated or unsupported, while presenting it as if it were
+true.
+
+### Can we reduce the hallucination rate of an LLM to zero?
+
+**Interview answer: No. We cannot guarantee zero hallucinations in a
+general-purpose LLM.**
+
+Reasons:
+
+-   LLMs generate outputs from learned patterns and probabilities.
+-   Training data may be incomplete, outdated or incorrect.
+-   The model may misunderstand the question.
+-   Retrieved documents may contain errors or may not support the
+    answer.
+-   The model can produce unsupported statements even when the response
+    sounds confident.
+
+The exact behaviour depends on the model, task, evaluation method and
+deployment setup. It is more accurate to say zero hallucination cannot
+be guaranteed than to claim every model must hallucinate on every task.
+
+### How can hallucinations be reduced?
+
+1.  **RAG:** Supply relevant external information as context.
+2.  **Prompt engineering:** Ask the model to use evidence and
+    acknowledge uncertainty.
+3.  **Grounding:** Restrict answers to trusted sources where possible.
+4.  **Fine-tuning:** Improve behaviour for a specific domain or task.
+5.  **Citations:** Require evidence and references for factual claims.
+6.  **Verification:** Check important outputs against reliable sources
+    or tools.
+7.  **Abstention:** Allow the model to say it does not know when
+    evidence is insufficient.
+
+These methods reduce risk but do not guarantee that every generated
+answer will be correct.
+
+## 15. End-to-end diagrams
+
+### LLM pipeline
+
+``` mermaid
+flowchart TD
+ A["Raw text"] --> B["Tokenizer"]
+ B --> C["Token pieces"]
+ C --> D["Token IDs"]
+ D --> E["Embedding lookup"]
+ E --> F["Contextual Transformer layers"]
+ F --> G["Logits / next-token scores"]
+ G --> H["Decoding"]
+ H --> I["Generated token IDs"]
+ I --> J["Detokenization"]
+ J --> K["Readable response"]
+```
+
+### RAG pipeline
+
+``` mermaid
+flowchart TD
+ subgraph Indexing["Document indexing"]
+  A["Documents"] --> B["Chunking"]
+  B --> C["Embedding model"]
+  C --> D["Vector index / database"]
+ end
+ subgraph Query["Question answering"]
+  E["User question"] --> F["Optional query rewriting"]
+  F --> G["Query embedding"]
+  G --> H["Retriever"]
+  D --> H
+  H --> I["Relevant chunks"]
+  E --> J["Question + context"]
+  I --> J
+  J --> K["LLM"]
+  K --> L["Answer"]
+ end
+```
+
+### CNN pipeline
+
+``` mermaid
+flowchart TD
+ A["Image"] --> B["Conv2D"]
+ B --> C["ReLU"]
+ C --> D["MaxPool / AveragePool"]
+ D --> E["Convolution blocks"]
+ E --> F["Flatten"]
+ F --> G["Dense layers"]
+ G --> H["Prediction"]
+```
+
+### RNN-family overview
+
+``` mermaid
+flowchart TD
+ A["Sequential data"] --> B["Recurrent neural networks"]
+ B --> C["Basic RNN"]
+ B --> D["LSTM"]
+ B --> E["GRU"]
+ C --> F["Hidden state"]
+ D --> G["Cell state + forget, input and output gates"]
+ E --> H["Hidden state + reset and update gates"]
+```
+
+## 16. Quick revision glossary
+
+  -----------------------------------------------------------------------
+  Term                                Simple meaning
+  ----------------------------------- -----------------------------------
+  Tokenizer                           Breaks text into tokens and maps
+                                      them to IDs.
+
+  Token                               A piece of text used by a model
+                                      tokenizer.
+
+  Token ID                            Integer identifier for a token in a
+                                      vocabulary.
+
+  Word tokenizer                      Splits text into words.
+
+  Character tokenizer                 Splits text into characters.
+
+  Subword tokenizer                   Splits words into reusable smaller
+                                      pieces.
+
+  Byte-level tokenizer                Uses byte-level units to represent
+                                      text.
+
+  BPE                                 Repeatedly merges frequent adjacent
+                                      symbol pairs.
+
+  WordPiece                           Subword algorithm used by models
+                                      such as BERT.
+
+  Unigram                             Probabilistic subword tokenization
+                                      approach.
+
+  SentencePiece                       Tokenizer framework supporting BPE
+                                      and Unigram.
+
+  Special token                       Token used for boundaries, roles,
+                                      padding or control.
+
+  Embedding                           Learned numerical representation of
+                                      an item.
+
+  Vector                              Ordered array of numbers.
+
+  Word2Vec                            Learns word embeddings using
+                                      context-prediction tasks.
+
+  CBOW                                Predicts a word from surrounding
+                                      context.
+
+  Skip-gram                           Predicts surrounding words from a
+                                      target word.
+
+  GloVe                               Learns word vectors from global
+                                      co-occurrence statistics.
+
+  Sentence embedding                  Vector representation of a sentence
+                                      or passage.
+
+  Cosine similarity                   Measures directional similarity
+                                      between vectors.
+
+  NLP                                 Natural Language Processing.
+
+  NLTK                                Python toolkit for traditional NLP.
+
+  RAG                                 Retrieval-Augmented Generation.
+
+  Query rewriting                     Reformulates a query to improve
+                                      retrieval.
+
+  RNN                                 Recurrent neural network for
+                                      sequential data.
+
+  LSTM                                Gated RNN with a cell state and
+                                      three main gates.
+
+  GRU                                 Gated RNN with reset and update
+                                      gates.
+
+  CNN                                 Convolutional neural network,
+                                      commonly used for images.
+
+  Conv2D                              Applies learnable 2D convolution
+                                      filters.
+
+  ReLU                                Activation that outputs max(0, x).
+
+  Pooling                             Reduces spatial dimensions of
+                                      feature maps.
+
+  MaxPool                             Selects the maximum value in a
+                                      region.
+
+  AveragePool                         Averages values in a region.
+
+  MinPool                             Selects the minimum value in a
+                                      region.
+
+  Padding                             Adds values around input
+                                      boundaries.
+
+  Flatten                             Converts multidimensional data into
+                                      a 1D vector.
+
+  Feature vector                      Numerical representation of input
+                                      features.
+
+  Transformer                         Attention-based neural-network
+                                      architecture.
+
+  Self-attention                      Lets token representations
+                                      incorporate information from other
+                                      tokens.
+
+  Query (Q)                           Attention representation used to
+                                      seek relevant information.
+
+  Key (K)                             Attention representation used for
+                                      matching.
+
+  Value (V)                           Information combined using
+                                      attention weights.
+
+  Hallucination                       Incorrect or unsupported generated
+                                      information.
+  -----------------------------------------------------------------------
+
+## 17. Interview questions and answers
+
+### Q1. What is a tokenizer?
+
+A tokenizer breaks text into smaller units called tokens and maps those
+tokens to numerical IDs that a language model can process.
+
+### Q2. Why don't we use a word tokenizer where one word equals one token?
+
+A word-level vocabulary can become very large and may not contain rare
+or newly created words. Subword tokenization can represent many words
+using reusable pieces.
+
+### Q3. What algorithms are used in modern tokenizers?
+
+Common algorithms include BPE, WordPiece and Unigram. Different models
+use different tokenizer designs.
+
+### Q4. What is Byte Pair Encoding?
+
+BPE is a subword tokenization algorithm that repeatedly merges
+frequently occurring adjacent symbol pairs to build a vocabulary of
+useful token pieces.
+
+### Q5. Do all LLMs have the same special-token IDs?
+
+No. Models and tokenizers can define different special tokens and assign
+them different IDs. There is no single universal ID scheme shared
+identically by all LLMs.
+
+### Q6. Does a higher token ID mean a rarer word?
+
+No. Token IDs are vocabulary indices. Their numerical values do not
+generally represent word frequency, rarity or meaning.
+
+### Q7. What is the difference between a token and an embedding?
+
+A token is a text unit represented by a token ID. An embedding is a
+learned vector of numbers representing that token or another input.
+
+### Q8. What is an embedding?
+
+An embedding is a numerical vector representation learned by a model. It
+can capture useful relationships between words, sentences or other
+items.
+
+### Q9. What is a vector?
+
+A vector is an ordered array of numbers, such as `[0.2, 0.5, 0.8]`.
+
+### Q10. What is the difference between Word2Vec and GloVe?
+
+Word2Vec learns word vectors using local context-prediction tasks such
+as CBOW and Skip-gram. GloVe learns vectors using global word
+co-occurrence statistics.
+
+### Q11. What are sentence embeddings?
+
+Sentence embeddings represent complete sentences or passages as vectors.
+They can be compared to estimate semantic similarity.
+
+### Q12. Why are sentence embeddings useful in RAG?
+
+They represent document chunks and queries in a vector space, allowing a
+retriever to find semantically similar content.
+
+### Q13. What is NLP?
+
+NLP is a field of AI focused on processing, analyzing, understanding and
+generating human language.
+
+### Q14. What is NLTK?
+
+NLTK is the Natural Language Toolkit, a Python library used for tasks
+such as tokenization, stemming, lemmatization and part-of-speech
+tagging.
+
+### Q15. What is query rewriting in RAG?
+
+Query rewriting reformulates a user's query to make it clearer or more
+useful for retrieval. It can resolve missing context and improve the
+relevance of retrieved documents.
+
+### Q16. What is an RNN?
+
+An RNN is a neural network designed for sequential data. It processes
+inputs step by step and passes a hidden state through the sequence.
+
+### Q17. What is the limitation of a basic RNN?
+
+A basic RNN can struggle with long-term dependencies because of
+vanishing or exploding gradients.
+
+### Q18. What is LSTM?
+
+LSTM stands for Long Short-Term Memory. It is a gated RNN architecture
+that uses a cell state and forget, input and output gates to control
+information flow.
+
+### Q19. What is GRU?
+
+GRU stands for Gated Recurrent Unit. It is a gated RNN architecture with
+reset and update gates.
+
+### Q20. What is the difference between LSTM and GRU?
+
+LSTM has a separate cell state and three main gates: forget, input and
+output. GRU uses a simpler state structure with two main gates: reset
+and update.
+
+### Q21. What is a CNN?
+
+A CNN is a Convolutional Neural Network, commonly used to learn spatial
+features from images and other grid-like data.
+
+### Q22. What does Conv2D do?
+
+Conv2D applies learnable filters across a two-dimensional input to
+detect patterns such as edges, textures and shapes.
+
+### Q23. What is ReLU?
+
+ReLU is an activation function defined as `max(0, x)`. It changes
+negative values to zero and keeps positive values unchanged.
+
+### Q24. What is pooling?
+
+Pooling reduces the spatial dimensions of feature maps. Common types
+include max pooling and average pooling.
+
+### Q25. What is the difference between Max Pooling and Average Pooling?
+
+Max Pooling selects the largest value in a region. Average Pooling
+calculates the average of values in that region.
+
+### Q26. What is Min Pooling?
+
+Min Pooling selects the smallest value in a local region. It is less
+common than max pooling in conventional CNN architectures.
+
+### Q27. What is padding?
+
+Padding adds values, often zeros, around the input boundary. It helps
+control output dimensions and preserve boundary information.
+
+### Q28. What does Flatten do?
+
+Flatten converts multidimensional feature maps into a one-dimensional
+vector, commonly before Dense layers.
+
+### Q29. What is a feature vector?
+
+A feature vector is an array of numerical values representing
+characteristics extracted from an input.
+
+### Q30. What is a Transformer?
+
+A Transformer is a neural-network architecture based on attention
+mechanisms. It models relationships between tokens and supports parallel
+processing of sequence positions during training.
+
+### Q31. What is self-attention?
+
+Self-attention lets each token representation incorporate information
+from other tokens in the same sequence, using Query, Key and Value
+representations.
+
+### Q32. How are Transformers different from RNNs?
+
+RNNs process sequences recurrently, passing hidden states from one step
+to the next. Transformers use self-attention to model relationships
+across tokens and are more parallelizable during training.
+
+### Q33. Can we reduce the hallucination rate of an LLM to zero?
+
+No. We cannot guarantee zero hallucinations in a general-purpose LLM.
+RAG, grounding, prompt engineering, verification and abstention can
+reduce the risk, but cannot guarantee every answer is correct.
+
+### Q34. How can RAG help reduce hallucinations?
+
+RAG retrieves relevant external information and supplies it as context
+to the LLM. This can ground the answer in evidence, although retrieval
+and generation errors can still occur.
+
+------------------------------------------------------------------------
+
+## Day 3 -- Final takeaway
+
+1.  **Tokenization** converts text into token pieces and IDs.
+2.  **Embeddings** convert IDs or other inputs into learned numerical
+    representations.
+3.  **NLP** is the broader field of working with human language.
+4.  **Word2Vec and GloVe** are traditional word-embedding methods.
+5.  **RNN, LSTM and GRU** are recurrent architectures for sequential
+    data.
+6.  **CNNs** learn spatial features and are commonly used for images.
+7.  **Transformers** use attention to model relationships among tokens
+    and underpin many modern LLMs.
+8.  **RAG and query rewriting** improve how external information is
+    retrieved and supplied to an LLM.
+9.  **Hallucinations** can be reduced with grounding and verification,
+    but zero hallucination cannot be guaranteed.
+
+**One-line summary:** Tokenizers turn text into IDs, embeddings turn IDs
+into vectors, neural-network architectures process those
+representations, and Transformers power many of today's large language
+models.
